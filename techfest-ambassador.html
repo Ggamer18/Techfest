@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Techfest IIT Bombay — Campus Ambassador Program</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+<style>
+  /* ─── VARIABLES ─────────────────────────────────────────────── */
+  :root {
+    --neon:   #00f0ff;
+    --purple: #8a2be2;
+    --bg:     #0a0a0a;
+    --bg2:    #0d0d1a;
+    --glass:  rgba(0,240,255,.06);
+    --border: rgba(0,240,255,.18);
+    --text:   #cde8f5;
+    --dim:    rgba(205,232,245,.5);
+  }
+
+  /* ─── RESET ──────────────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 16px;
+    overflow-x: hidden;
+  }
+
+  /* ─── SCROLLBAR ──────────────────────────────────────────────── */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--purple); border-radius: 2px; }
+
+  /* ─── CANVAS BG ──────────────────────────────────────────────── */
+  #particle-canvas {
+    position: fixed; inset: 0;
+    z-index: 0; pointer-events: none; opacity: .6;
+  }
+
+  /* ─── GRID OVERLAY ───────────────────────────────────────────── */
+  .grid-overlay {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background-image:
+      linear-gradient(rgba(0,240,255,.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,240,255,.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+  }
+
+  /* ─── NAV ─────────────────────────────────────────────────────── */
+  nav {
+    position: fixed; top: 0; width: 100%; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1rem 5%;
+    backdrop-filter: blur(14px);
+    background: rgba(10,10,10,.75);
+    border-bottom: 1px solid var(--border);
+    transition: all .3s;
+  }
+  nav.scrolled { padding: .7rem 5%; }
+  .nav-logo {
+    font-family: 'Orbitron', monospace;
+    font-weight: 900; font-size: 1.1rem;
+    color: var(--neon);
+    text-shadow: 0 0 12px var(--neon);
+    letter-spacing: .08em;
+    text-decoration: none;
+  }
+  .nav-logo span { color: var(--purple); }
+  .nav-links { display: flex; gap: 2rem; list-style: none; }
+  .nav-links a {
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 600; font-size: .85rem; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--dim);
+    text-decoration: none; transition: color .25s, text-shadow .25s;
+  }
+  .nav-links a:hover { color: var(--neon); text-shadow: 0 0 8px var(--neon); }
+  .nav-cta {
+    font-family: 'Orbitron', monospace;
+    font-size: .75rem; font-weight: 700; letter-spacing: .12em;
+    text-transform: uppercase; text-decoration: none;
+    padding: .55rem 1.4rem;
+    border: 1px solid var(--neon);
+    color: var(--neon);
+    background: rgba(0,240,255,.08);
+    clip-path: polygon(8px 0%,100% 0%,100% calc(100% - 8px),calc(100% - 8px) 100%,0% 100%,0% 8px);
+    transition: background .25s, box-shadow .25s;
+  }
+  .nav-cta:hover {
+    background: rgba(0,240,255,.18);
+    box-shadow: 0 0 20px rgba(0,240,255,.3);
+  }
+  .hamburger { display: none; cursor: pointer; flex-direction: column; gap: 5px; }
+  .hamburger span {
+    width: 24px; height: 2px; background: var(--neon); transition: all .3s;
+    box-shadow: 0 0 6px var(--neon);
+  }
+
+  /* ─── HERO ────────────────────────────────────────────────────── */
+  #hero {
+    position: relative; min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    text-align: center; padding: 8rem 5% 4rem;
+    overflow: hidden;
+  }
+  .hero-inner { position: relative; z-index: 2; max-width: 900px; }
+
+  /* Scan-line effect */
+  .scanlines {
+    position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: repeating-linear-gradient(
+      0deg, transparent, transparent 2px,
+      rgba(0,240,255,.018) 2px, rgba(0,240,255,.018) 4px
+    );
+  }
+
+  /* Glow orbs */
+  .orb {
+    position: absolute; border-radius: 50%;
+    filter: blur(80px); pointer-events: none; z-index: 1;
+  }
+  .orb-1 {
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(138,43,226,.35) 0%, transparent 70%);
+    top: -100px; left: -100px;
+    animation: drift 8s ease-in-out infinite alternate;
+  }
+  .orb-2 {
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(0,240,255,.25) 0%, transparent 70%);
+    bottom: -80px; right: -80px;
+    animation: drift 10s ease-in-out infinite alternate-reverse;
+  }
+  @keyframes drift {
+    from { transform: translate(0,0) scale(1); }
+    to   { transform: translate(40px,30px) scale(1.08); }
+  }
+
+  .hero-eyebrow {
+    display: inline-flex; align-items: center; gap: .6rem;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: .75rem; letter-spacing: .22em; text-transform: uppercase;
+    color: var(--neon); margin-bottom: 1.5rem;
+    opacity: 0; animation: fadeUp .7s .3s forwards;
+  }
+  .hero-eyebrow::before, .hero-eyebrow::after {
+    content: ''; width: 40px; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--neon));
+  }
+  .hero-eyebrow::after { transform: scaleX(-1); }
+
+  .hero-h1 {
+    font-family: 'Orbitron', monospace;
+    font-weight: 900; font-size: clamp(2rem, 6vw, 4.2rem);
+    line-height: 1.12; letter-spacing: -.01em;
+    text-transform: uppercase;
+    color: #fff;
+    text-shadow: 0 0 40px rgba(0,240,255,.4);
+    opacity: 0; animation: fadeUp .8s .5s forwards;
+  }
+  .hero-h1 em {
+    font-style: normal;
+    background: linear-gradient(135deg, var(--neon), var(--purple));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+
+  .hero-sub {
+    margin-top: 1.2rem;
+    font-size: clamp(1rem, 2.5vw, 1.3rem);
+    font-weight: 400; letter-spacing: .06em;
+    color: var(--dim);
+    opacity: 0; animation: fadeUp .8s .7s forwards;
+  }
+
+  .hero-btns {
+    margin-top: 2.5rem;
+    display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center;
+    opacity: 0; animation: fadeUp .8s .9s forwards;
+  }
+
+  .btn-primary {
+    position: relative; overflow: hidden;
+    font-family: 'Orbitron', monospace;
+    font-size: .8rem; font-weight: 700; letter-spacing: .15em;
+    text-transform: uppercase; text-decoration: none;
+    padding: .9rem 2.4rem;
+    background: linear-gradient(135deg, var(--neon), var(--purple));
+    color: #000;
+    clip-path: polygon(12px 0%,100% 0%,100% calc(100% - 12px),calc(100% - 12px) 100%,0% 100%,0% 12px);
+    transition: transform .2s, box-shadow .3s;
+    cursor: pointer; border: none;
+  }
+  .btn-primary::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,.3), transparent);
+    opacity: 0; transition: opacity .3s;
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,240,255,.4); }
+  .btn-primary:hover::after { opacity: 1; }
+
+  .btn-ghost {
+    font-family: 'Orbitron', monospace;
+    font-size: .8rem; font-weight: 700; letter-spacing: .15em;
+    text-transform: uppercase; text-decoration: none;
+    padding: .9rem 2.4rem;
+    border: 1px solid var(--border);
+    color: var(--text);
+    clip-path: polygon(12px 0%,100% 0%,100% calc(100% - 12px),calc(100% - 12px) 100%,0% 100%,0% 12px);
+    transition: border-color .25s, color .25s, box-shadow .25s;
+    cursor: pointer; background: transparent;
+  }
+  .btn-ghost:hover {
+    border-color: var(--neon); color: var(--neon);
+    box-shadow: 0 0 20px rgba(0,240,255,.2), inset 0 0 20px rgba(0,240,255,.05);
+  }
+
+  .hero-stats {
+    margin-top: 4rem;
+    display: flex; gap: 3rem; justify-content: center; flex-wrap: wrap;
+    opacity: 0; animation: fadeUp .8s 1.1s forwards;
+  }
+  .stat { text-align: center; }
+  .stat-num {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(1.6rem, 4vw, 2.4rem); font-weight: 900;
+    background: linear-gradient(135deg, var(--neon), #fff);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    line-height: 1;
+  }
+  .stat-label {
+    font-size: .75rem; letter-spacing: .18em; text-transform: uppercase;
+    color: var(--dim); margin-top: .3rem;
+  }
+  .stat-divider { width: 1px; background: var(--border); align-self: stretch; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ─── SECTIONS ───────────────────────────────────────────────── */
+  section { position: relative; z-index: 2; padding: 6rem 5%; }
+  .section-eyebrow {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: .72rem; letter-spacing: .24em; text-transform: uppercase;
+    color: var(--neon); margin-bottom: .8rem;
+    display: flex; align-items: center; gap: .6rem;
+  }
+  .section-eyebrow::before {
+    content: '//'; color: var(--purple); font-weight: 700;
+  }
+  .section-title {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(1.6rem, 4vw, 2.8rem); font-weight: 900;
+    text-transform: uppercase; color: #fff;
+    line-height: 1.15;
+  }
+  .section-title em {
+    font-style: normal;
+    background: linear-gradient(135deg, var(--neon), var(--purple));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .section-body {
+    max-width: 620px;
+    font-size: 1.1rem; font-weight: 400; color: var(--dim);
+    line-height: 1.7; margin-top: 1rem;
+  }
+  .divider {
+    width: 60px; height: 2px; margin: 1.2rem 0;
+    background: linear-gradient(90deg, var(--neon), var(--purple));
+    box-shadow: 0 0 8px var(--neon);
+  }
+
+  /* ─── ABOUT ───────────────────────────────────────────────────── */
+  #about .content-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4rem;
+    align-items: center; margin-top: 3rem;
+  }
+  .holo-card {
+    background: var(--glass);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(14px);
+    padding: 2rem 2.5rem;
+    position: relative; overflow: hidden;
+    clip-path: polygon(16px 0%,100% 0%,100% calc(100% - 16px),calc(100% - 16px) 100%,0% 100%,0% 16px);
+    transition: border-color .3s, box-shadow .3s;
+  }
+  .holo-card::before {
+    content: ''; position: absolute;
+    top: 0; left: -100%; width: 60%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(0,240,255,.06), transparent);
+    transition: left .6s ease;
+  }
+  .holo-card:hover { border-color: rgba(0,240,255,.4); box-shadow: 0 0 30px rgba(0,240,255,.1); }
+  .holo-card:hover::before { left: 140%; }
+
+  .about-stat-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;
+  }
+  .about-stat-item {
+    background: var(--glass);
+    border: 1px solid var(--border);
+    padding: 1.5rem;
+    clip-path: polygon(8px 0%,100% 0%,100% calc(100% - 8px),calc(100% - 8px) 100%,0% 100%,0% 8px);
+    text-align: center;
+  }
+  .about-stat-num {
+    font-family: 'Orbitron', monospace;
+    font-size: 1.8rem; font-weight: 900;
+    color: var(--neon); text-shadow: 0 0 12px var(--neon);
+  }
+  .about-stat-lbl {
+    font-size: .8rem; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--dim); margin-top: .2rem;
+  }
+
+  /* ─── ROLES ───────────────────────────────────────────────────── */
+  #roles { background: var(--bg2); }
+  .roles-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(260px,1fr));
+    gap: 1.5rem; margin-top: 3rem;
+  }
+  .role-card {
+    background: var(--glass);
+    border: 1px solid var(--border);
+    padding: 1.8rem;
+    clip-path: polygon(12px 0%,100% 0%,100% calc(100% - 12px),calc(100% - 12px) 100%,0% 100%,0% 12px);
+    display: flex; gap: 1rem; align-items: flex-start;
+    transition: transform .3s, border-color .3s, box-shadow .3s;
+  }
+  .role-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(138,43,226,.5);
+    box-shadow: 0 8px 30px rgba(138,43,226,.15);
+  }
+  .role-icon {
+    width: 44px; height: 44px; flex-shrink: 0;
+    background: linear-gradient(135deg, rgba(0,240,255,.15), rgba(138,43,226,.15));
+    border: 1px solid var(--border);
+    display: grid; place-items: center; font-size: 1.3rem;
+    clip-path: polygon(6px 0%,100% 0%,100% calc(100% - 6px),calc(100% - 6px) 100%,0% 100%,0% 6px);
+  }
+  .role-text h4 {
+    font-family: 'Orbitron', monospace; font-size: .85rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .06em; color: #fff;
+    margin-bottom: .4rem;
+  }
+  .role-text p { font-size: .92rem; color: var(--dim); line-height: 1.6; }
+
+  /* ─── BENEFITS ───────────────────────────────────────────────── */
+  .benefits-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px,1fr));
+    gap: 1.5rem; margin-top: 3rem;
+  }
+  .benefit-card {
+    background: var(--glass);
+    border: 1px solid var(--border);
+    padding: 2rem 1.8rem;
+    text-align: center;
+    clip-path: polygon(14px 0%,100% 0%,100% calc(100% - 14px),calc(100% - 14px) 100%,0% 100%,0% 14px);
+    position: relative; overflow: hidden;
+    transition: transform .3s, box-shadow .3s;
+  }
+  .benefit-card::after {
+    content: ''; position: absolute;
+    bottom: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, var(--neon), var(--purple));
+    transform: scaleX(0); transition: transform .4s;
+  }
+  .benefit-card:hover { transform: translateY(-6px); box-shadow: 0 12px 40px rgba(0,240,255,.12); }
+  .benefit-card:hover::after { transform: scaleX(1); }
+  .benefit-icon {
+    font-size: 2.2rem; margin-bottom: 1rem; display: block;
+    filter: drop-shadow(0 0 8px var(--neon));
+  }
+  .benefit-card h4 {
+    font-family: 'Orbitron', monospace; font-size: .85rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .08em;
+    color: var(--neon); margin-bottom: .6rem;
+  }
+  .benefit-card p { font-size: .92rem; color: var(--dim); line-height: 1.6; }
+
+  /* ─── TIMELINE ───────────────────────────────────────────────── */
+  #timeline { background: var(--bg2); }
+  .timeline-track {
+    position: relative; margin-top: 4rem;
+    display: flex; gap: 0; align-items: stretch;
+    overflow-x: auto; padding-bottom: 1rem;
+  }
+  .timeline-track::before {
+    content: ''; position: absolute;
+    top: 40px; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, var(--neon), var(--purple), var(--neon));
+    box-shadow: 0 0 12px var(--neon);
+  }
+  .tl-step {
+    flex: 1; min-width: 200px;
+    display: flex; flex-direction: column; align-items: center;
+    padding-top: 0; text-align: center;
+    position: relative;
+  }
+  .tl-dot {
+    width: 80px; height: 80px; border-radius: 50%; flex-shrink: 0;
+    background: linear-gradient(135deg, rgba(0,240,255,.15), rgba(138,43,226,.15));
+    border: 2px solid var(--neon);
+    box-shadow: 0 0 20px rgba(0,240,255,.3);
+    display: grid; place-items: center;
+    font-family: 'Orbitron', monospace; font-size: 1.5rem; font-weight: 900;
+    color: var(--neon); z-index: 1;
+    transition: transform .3s, box-shadow .3s;
+  }
+  .tl-step:hover .tl-dot {
+    transform: scale(1.12);
+    box-shadow: 0 0 40px rgba(0,240,255,.6);
+  }
+  .tl-content { padding: 1.5rem 1rem 0; }
+  .tl-step-num {
+    font-family: 'Share Tech Mono', monospace; font-size: .7rem;
+    letter-spacing: .2em; text-transform: uppercase; color: var(--purple);
+    margin-bottom: .4rem;
+  }
+  .tl-title {
+    font-family: 'Orbitron', monospace; font-size: .95rem; font-weight: 700;
+    text-transform: uppercase; color: #fff; margin-bottom: .5rem;
+  }
+  .tl-desc { font-size: .9rem; color: var(--dim); line-height: 1.6; }
+
+  /* ─── TESTIMONIALS ───────────────────────────────────────────── */
+  .testimonials-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(280px,1fr));
+    gap: 1.5rem; margin-top: 3rem;
+  }
+  .testi-card {
+    background: var(--glass);
+    border: 1px solid var(--border);
+    padding: 2rem;
+    clip-path: polygon(12px 0%,100% 0%,100% calc(100% - 12px),calc(100% - 12px) 100%,0% 100%,0% 12px);
+    position: relative;
+  }
+  .testi-quote {
+    font-size: 3rem; line-height: 1; color: var(--neon);
+    opacity: .3; font-family: Georgia, serif; margin-bottom: .5rem;
+  }
+  .testi-text { font-size: 1rem; color: var(--dim); line-height: 1.7; font-style: italic; }
+  .testi-author { margin-top: 1.2rem; display: flex; align-items: center; gap: .8rem; }
+  .testi-avatar {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--neon), var(--purple));
+    display: grid; place-items: center;
+    font-family: 'Orbitron', monospace; font-size: .8rem; font-weight: 700;
+    color: #000;
+  }
+  .testi-name {
+    font-family: 'Orbitron', monospace; font-size: .8rem;
+    font-weight: 700; color: #fff;
+  }
+  .testi-role { font-size: .8rem; color: var(--dim); }
+
+  /* ─── FINAL CTA ───────────────────────────────────────────────── */
+  #final-cta {
+    text-align: center; padding: 8rem 5%;
+    position: relative; overflow: hidden;
+    background: radial-gradient(ellipse at center, rgba(138,43,226,.15) 0%, transparent 60%);
+  }
+  #final-cta h2 {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(2rem, 5vw, 3.5rem); font-weight: 900;
+    text-transform: uppercase; color: #fff;
+    line-height: 1.15; margin-bottom: 1rem;
+  }
+  #final-cta h2 em {
+    font-style: normal;
+    background: linear-gradient(135deg, var(--neon), var(--purple));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  #final-cta p { font-size: 1.15rem; color: var(--dim); margin-bottom: 2.5rem; }
+
+  /* Pulse ring */
+  .pulse-ring {
+    position: absolute; top: 50%; left: 50%;
+    width: 500px; height: 500px;
+    margin: -250px 0 0 -250px;
+    border-radius: 50%; border: 1px solid rgba(0,240,255,.15);
+    animation: pulse-out 3s ease-out infinite;
+    pointer-events: none;
+  }
+  .pulse-ring:nth-child(2) { animation-delay: 1s; }
+  .pulse-ring:nth-child(3) { animation-delay: 2s; }
+  @keyframes pulse-out {
+    0%   { transform: scale(.3); opacity: .8; }
+    100% { transform: scale(1.4); opacity: 0; }
+  }
+
+  /* ─── FOOTER ──────────────────────────────────────────────────── */
+  footer {
+    background: var(--bg2);
+    border-top: 1px solid var(--border);
+    padding: 3rem 5%;
+    display: flex; flex-wrap: wrap; gap: 2rem;
+    align-items: center; justify-content: space-between;
+    position: relative; z-index: 2;
+  }
+  .footer-brand .nav-logo { font-size: .95rem; }
+  .footer-brand p { font-size: .85rem; color: var(--dim); margin-top: .5rem; }
+  .footer-links { display: flex; gap: 2rem; flex-wrap: wrap; }
+  .footer-links a {
+    font-size: .82rem; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--dim); text-decoration: none; transition: color .2s;
+  }
+  .footer-links a:hover { color: var(--neon); }
+  .social-links { display: flex; gap: .8rem; }
+  .social-btn {
+    width: 38px; height: 38px;
+    background: var(--glass); border: 1px solid var(--border);
+    display: grid; place-items: center; text-decoration: none;
+    font-size: .9rem; color: var(--dim);
+    clip-path: polygon(6px 0%,100% 0%,100% calc(100% - 6px),calc(100% - 6px) 100%,0% 100%,0% 6px);
+    transition: color .2s, border-color .2s;
+  }
+  .social-btn:hover { color: var(--neon); border-color: var(--neon); }
+  .footer-copy { width: 100%; text-align: center; font-size: .8rem; color: var(--dim); border-top: 1px solid var(--border); padding-top: 1.5rem; }
+
+  /* ─── GLITCH EFFECT ──────────────────────────────────────────── */
+  .glitch {
+    position: relative;
+    animation: glitch-skew 4s infinite linear alternate;
+  }
+  .glitch::before, .glitch::after {
+    content: attr(data-text);
+    position: absolute; top: 0; left: 0; right: 0;
+    font-family: inherit; font-size: inherit; font-weight: inherit;
+    text-transform: inherit; letter-spacing: inherit;
+    background: inherit; -webkit-background-clip: inherit;
+    -webkit-text-fill-color: inherit;
+  }
+  .glitch::before {
+    left: 2px; clip-path: polygon(0 15%, 100% 15%, 100% 30%, 0 30%);
+    animation: glitch-a 3.5s infinite;
+  }
+  .glitch::after {
+    left: -2px; clip-path: polygon(0 60%, 100% 60%, 100% 75%, 0 75%);
+    animation: glitch-b 3.5s infinite;
+  }
+  @keyframes glitch-skew {
+    0%,80%,100% { transform: skewX(0); }
+    82%  { transform: skewX(-1deg); }
+    86%  { transform: skewX(1.5deg); }
+    90%  { transform: skewX(0); }
+  }
+  @keyframes glitch-a {
+    0%,90%,100% { opacity: 0; transform: translate(0); }
+    92%  { opacity: .8; transform: translate(-3px, -1px); filter: hue-rotate(90deg); }
+    96%  { opacity: .8; transform: translate(3px,1px); }
+  }
+  @keyframes glitch-b {
+    0%,93%,100% { opacity: 0; transform: translate(0); }
+    95%  { opacity: .8; transform: translate(2px,-1px); filter: hue-rotate(-90deg); }
+    98%  { opacity: .8; transform: translate(-2px,1px); }
+  }
+
+  /* ─── SCROLL REVEAL ──────────────────────────────────────────── */
+  .reveal {
+    opacity: 0; transform: translateY(30px);
+    transition: opacity .7s ease, transform .7s ease;
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  /* ─── MOBILE NAV ──────────────────────────────────────────────── */
+  @media (max-width: 768px) {
+    .nav-links, .nav-cta { display: none; }
+    .hamburger { display: flex; }
+    .mobile-menu {
+      display: none; position: fixed;
+      top: 60px; left: 0; right: 0;
+      background: rgba(10,10,26,.97);
+      border-bottom: 1px solid var(--border);
+      padding: 1.5rem 5%; z-index: 99;
+      flex-direction: column; gap: 1.2rem;
+    }
+    .mobile-menu.open { display: flex; }
+    .mobile-menu a {
+      font-family: 'Rajdhani', sans-serif; font-weight: 600;
+      font-size: 1rem; letter-spacing: .12em; text-transform: uppercase;
+      color: var(--text); text-decoration: none;
+    }
+    #about .content-grid { grid-template-columns: 1fr; gap: 2rem; }
+    .timeline-track { flex-direction: column; }
+    .timeline-track::before { display: none; }
+    .tl-step { flex-direction: row; text-align: left; }
+    .tl-content { padding: 0 0 0 1rem; }
+  }
+
+  /* ─── COUNTER ANIMATION ───────────────────────────────────────── */
+  .count-up { display: inline-block; }
+
+  /* ─── BADGE ───────────────────────────────────────────────────── */
+  .badge {
+    display: inline-block;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: .68rem; letter-spacing: .16em; text-transform: uppercase;
+    padding: .25rem .75rem;
+    background: rgba(0,240,255,.08);
+    border: 1px solid rgba(0,240,255,.3);
+    color: var(--neon);
+    clip-path: polygon(5px 0%,100% 0%,100% calc(100% - 5px),calc(100% - 5px) 100%,0% 100%,0% 5px);
+    margin-right: .5rem;
+  }
+
+  /* Neon line separator */
+  .neon-line {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--neon), var(--purple), transparent);
+    opacity: .4; margin: 0;
+  }
+</style>
+</head>
+<body>
+
+<!-- PARTICLE CANVAS -->
+<canvas id="particle-canvas"></canvas>
+<div class="grid-overlay"></div>
+
+<!-- NAV -->
+<nav id="navbar">
+  <a class="nav-logo" href="#hero">TECH<span>FEST</span> <span style="color:var(--dim);font-size:.65em;font-weight:400">×</span> IITB</a>
+  <ul class="nav-links">
+    <li><a href="#about">About</a></li>
+    <li><a href="#roles">Roles</a></li>
+    <li><a href="#benefits">Benefits</a></li>
+    <li><a href="#timeline">Process</a></li>
+  </ul>
+  <a href="#final-cta" class="nav-cta">Apply Now</a>
+  <div class="hamburger" onclick="toggleMenu()">
+    <span></span><span></span><span></span>
+  </div>
+</nav>
+
+<!-- MOBILE MENU -->
+<div class="mobile-menu" id="mobileMenu">
+  <a href="#about" onclick="closeMenu()">About</a>
+  <a href="#roles" onclick="closeMenu()">Roles</a>
+  <a href="#benefits" onclick="closeMenu()">Benefits</a>
+  <a href="#timeline" onclick="closeMenu()">Process</a>
+  <a href="#final-cta" onclick="closeMenu()" style="color:var(--neon)">→ Apply Now</a>
+</div>
+
+<!-- ─── HERO ─────────────────────────────────────────────────────── -->
+<section id="hero">
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="scanlines"></div>
+
+  <div class="hero-inner">
+    <div class="hero-eyebrow">Techfest IIT Bombay &nbsp;|&nbsp; 2025–26</div>
+
+    <h1 class="hero-h1 glitch" data-text="BECOME THE FACE OF TECHFEST IIT BOMBAY">
+      BECOME THE FACE OF<br/><em>TECHFEST IIT BOMBAY</em>
+    </h1>
+
+    <p class="hero-sub">Join the <strong style="color:var(--neon)">Cyborg Network</strong> of Innovators &amp; Shape Asia's Largest Tech Fest</p>
+
+    <div class="hero-btns">
+      <a href="#final-cta" class="btn-primary">⚡ Apply Now</a>
+      <a href="#about" class="btn-ghost">Explore Program →</a>
+    </div>
+
+    <div class="hero-stats">
+      <div class="stat">
+        <div class="stat-num"><span class="count-up" data-target="180000">0</span>+</div>
+        <div class="stat-label">Participants</div>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat">
+        <div class="stat-num"><span class="count-up" data-target="56">0</span>+</div>
+        <div class="stat-label">Countries</div>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat">
+        <div class="stat-num"><span class="count-up" data-target="150">0</span>+</div>
+        <div class="stat-label">Events</div>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat">
+        <div class="stat-num"><span class="count-up" data-target="25">0</span>+</div>
+        <div class="stat-label">Years of Legacy</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="neon-line"></div>
+
+<!-- ─── ABOUT ────────────────────────────────────────────────────── -->
+<section id="about">
+  <div class="section-eyebrow">About the Fest</div>
+  <h2 class="section-title reveal glitch" data-text="ASIA'S LARGEST TECH FEST">ASIA'S LARGEST <em>TECH FEST</em></h2>
+  <div class="divider"></div>
+
+  <div class="content-grid">
+    <div class="reveal">
+      <p class="section-body">
+        Techfest is the annual science and technology festival of the Indian Institute of Technology Bombay. Recognised internationally as Asia's largest science &amp; technology festival, it attracts global innovators, scientists, and students every year.
+      </p>
+      <br/>
+      <p class="section-body">
+        From Nobel Laureates to aerospace pioneers, Techfest has hosted the brightest minds on the planet. As a Campus Ambassador, you become a critical node in this global network — the first point of contact between your institution and one of the world's most prestigious tech events.
+      </p>
+      <br/>
+      <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1rem;">
+        <span class="badge">Est. 1998</span>
+        <span class="badge">IIT Bombay</span>
+        <span class="badge">International Reach</span>
+        <span class="badge">STEM &amp; Innovation</span>
+      </div>
+    </div>
+
+    <div class="about-stat-grid reveal">
+      <div class="about-stat-item">
+        <div class="about-stat-num">180K+</div>
+        <div class="about-stat-lbl">Participants</div>
+      </div>
+      <div class="about-stat-item">
+        <div class="about-stat-num">56+</div>
+        <div class="about-stat-lbl">Countries</div>
+      </div>
+      <div class="about-stat-item">
+        <div class="about-stat-num">500+</div>
+        <div class="about-stat-lbl">Speakers</div>
+      </div>
+      <div class="about-stat-item">
+        <div class="about-stat-num">₹1Cr+</div>
+        <div class="about-stat-lbl">Prize Pool</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="neon-line"></div>
+
+<!-- ─── ROLES ─────────────────────────────────────────────────────── -->
+<section id="roles">
+  <div class="section-eyebrow">Your Mission</div>
+  <h2 class="section-title reveal">ROLE OF A <em>CAMPUS AMBASSADOR</em></h2>
+  <div class="divider"></div>
+  <p class="section-body reveal">
+    Campus Ambassadors are the boots-on-the-ground representatives of Techfest at colleges across India and beyond. Here's what you'll do:
+  </p>
+
+  <div class="roles-grid">
+    <div class="role-card reveal">
+      <div class="role-icon">📣</div>
+      <div class="role-text">
+        <h4>Promotion &amp; Outreach</h4>
+        <p>Spread awareness about Techfest across your campus through events, posters, social media campaigns, and direct engagement.</p>
+      </div>
+    </div>
+    <div class="role-card reveal">
+      <div class="role-icon">🚀</div>
+      <div class="role-text">
+        <h4>Drive Participation</h4>
+        <p>Mobilize students to register and compete in various competitions, workshops, and summits under the Techfest umbrella.</p>
+      </div>
+    </div>
+    <div class="role-card reveal">
+      <div class="role-icon">🤝</div>
+      <div class="role-text">
+        <h4>Networking &amp; Liaison</h4>
+        <p>Act as the primary communication bridge between Techfest organizers and your college administration and student body.</p>
+      </div>
+    </div>
+    <div class="role-card reveal">
+      <div class="role-icon">🎯</div>
+      <div class="role-text">
+        <h4>Leadership &amp; Coordination</h4>
+        <p>Organize pre-event activities, manage volunteer teams, and coordinate college-level participation logistics.</p>
+      </div>
+    </div>
+    <div class="role-card reveal">
+      <div class="role-icon">📊</div>
+      <div class="role-text">
+        <h4>Reporting &amp; Feedback</h4>
+        <p>Provide timely updates to the CA cell, track registrations from your college, and gather feedback from participants.</p>
+      </div>
+    </div>
+    <div class="role-card reveal">
+      <div class="role-icon">💡</div>
+      <div class="role-text">
+        <h4>Innovation Evangelist</h4>
+        <p>Champion a culture of innovation and technology at your institution, inspiring peers to explore STEM beyond textbooks.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="neon-line"></div>
+
+<!-- ─── BENEFITS ──────────────────────────────────────────────────── -->
+<section id="benefits">
+  <div class="section-eyebrow">What You Gain</div>
+  <h2 class="section-title reveal">AMBASSADOR <em>BENEFITS</em></h2>
+  <div class="divider"></div>
+
+  <div class="benefits-grid">
+    <div class="benefit-card reveal">
+      <span class="benefit-icon">🏅</span>
+      <h4>Official Certificate</h4>
+      <p>Receive an official Certificate of Merit from IIT Bombay — a credential recognized across academia and industry.</p>
+    </div>
+    <div class="benefit-card reveal">
+      <span class="benefit-icon">🌐</span>
+      <h4>Global Network</h4>
+      <p>Connect with 5,000+ ambassadors, IIT Bombay students, and international innovators in a single ecosystem.</p>
+    </div>
+    <div class="benefit-card reveal">
+      <span class="benefit-icon">💼</span>
+      <h4>Internship Prospects</h4>
+      <p>Top-performing CAs get exclusive referrals and internship opportunities with Techfest's partner companies.</p>
+    </div>
+    <div class="benefit-card reveal">
+      <span class="benefit-icon">🎁</span>
+      <h4>Exclusive Goodies</h4>
+      <p>Techfest merchandise, event passes, goodies packages, and exclusive swag reserved for Campus Ambassadors.</p>
+    </div>
+    <div class="benefit-card reveal">
+      <span class="benefit-icon">⭐</span>
+      <h4>Recognition &amp; Awards</h4>
+      <p>Top CAs win cash prizes, trophies, and get featured on the Techfest stage during the main event weekend.</p>
+    </div>
+    <div class="benefit-card reveal">
+      <span class="benefit-icon">🎓</span>
+      <h4>Skill Development</h4>
+      <p>Develop real-world leadership, event management, and communication skills under IIT Bombay mentorship.</p>
+    </div>
+  </div>
+</section>
+
+<div class="neon-line"></div>
+
+<!-- ─── TIMELINE ──────────────────────────────────────────────────── -->
+<section id="timeline">
+  <div class="section-eyebrow">The Process</div>
+  <h2 class="section-title reveal">YOUR PATH TO THE <em>CYBORG NETWORK</em></h2>
+  <div class="divider"></div>
+
+  <div class="timeline-track reveal">
+    <div class="tl-step">
+      <div class="tl-dot">01</div>
+      <div class="tl-content">
+        <div class="tl-step-num">Phase 01</div>
+        <div class="tl-title">Apply Online</div>
+        <p class="tl-desc">Submit your application through the official Techfest portal. Share your college, city, and why you want to be a CA.</p>
+      </div>
+    </div>
+    <div class="tl-step">
+      <div class="tl-dot">02</div>
+      <div class="tl-content">
+        <div class="tl-step-num">Phase 02</div>
+        <div class="tl-title">Get Selected</div>
+        <p class="tl-desc">The Techfest CA cell reviews applications and selects ambassadors. Shortlisted candidates receive an activation email.</p>
+      </div>
+    </div>
+    <div class="tl-step">
+      <div class="tl-dot">03</div>
+      <div class="tl-content">
+        <div class="tl-step-num">Phase 03</div>
+        <div class="tl-title">Represent &amp; Promote</div>
+        <p class="tl-desc">Begin your mission — promote events, drive registrations, and build the Techfest presence at your campus.</p>
+      </div>
+    </div>
+    <div class="tl-step">
+      <div class="tl-dot">04</div>
+      <div class="tl-content">
+        <div class="tl-step-num">Phase 04</div>
+        <div class="tl-title">Attend Techfest</div>
+        <p class="tl-desc">Experience the festival live at IIT Bombay. Attend exclusive CA meetups, talks, and behind-the-scenes sessions.</p>
+      </div>
+    </div>
+    <div class="tl-step">
+      <div class="tl-dot">05</div>
+      <div class="tl-content">
+        <div class="tl-step-num">Phase 05</div>
+        <div class="tl-title">Earn Rewards</div>
+        <p class="tl-desc">Get your certificate, claim your perks, and join the alumni network of Techfest ambassadors worldwide.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="neon-line"></div>
+
+<!-- ─── TESTIMONIALS ──────────────────────────────────────────────── -->
+<section id="testimonials">
+  <div class="section-eyebrow">From the Network</div>
+  <h2 class="section-title reveal">VOICES OF THE <em>CYBORG GRID</em></h2>
+  <div class="divider"></div>
+
+  <div class="testimonials-grid">
+    <div class="testi-card reveal">
+      <div class="testi-quote">"</div>
+      <p class="testi-text">Being a Techfest CA completely changed my college experience. I built connections I still rely on today — from IIT Bombay students to startup founders.</p>
+      <div class="testi-author">
+        <div class="testi-avatar">AK</div>
+        <div>
+          <div class="testi-name">Arjun Kapoor</div>
+          <div class="testi-role">CA 2023 · NIT Trichy</div>
+        </div>
+      </div>
+    </div>
+    <div class="testi-card reveal">
+      <div class="testi-quote">"</div>
+      <p class="testi-text">The leadership skills I gained coordinating 400+ registrations from my college got me into the top internship I was targeting. Techfest CA is a game-changer.</p>
+      <div class="testi-author">
+        <div class="testi-avatar">PS</div>
+        <div>
+          <div class="testi-name">Priya Sharma</div>
+          <div class="testi-role">CA 2024 · VIT Vellore</div>
+        </div>
+      </div>
+    </div>
+    <div class="testi-card reveal">
+      <div class="testi-quote">"</div>
+      <p class="testi-text">Attending Techfest live after months of hard work as a CA was the most rewarding experience of my undergraduate years. The vibes, the scale — unreal.</p>
+      <div class="testi-author">
+        <div class="testi-avatar">MR</div>
+        <div>
+          <div class="testi-name">Mohammed Rizvi</div>
+          <div class="testi-role">CA 2024 · BITS Pilani</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="neon-line"></div>
+
+<!-- ─── FINAL CTA ─────────────────────────────────────────────────── -->
+<section id="final-cta">
+  <div class="pulse-ring"></div>
+  <div class="pulse-ring"></div>
+  <div class="pulse-ring"></div>
+
+  <div style="position:relative;z-index:2;">
+    <div class="section-eyebrow" style="justify-content:center;">The Invitation</div>
+    <h2 class="reveal glitch" data-text="JOIN THE CYBORG REVOLUTION">JOIN THE<br/><em>CYBORG REVOLUTION</em></h2>
+    <p class="reveal" style="max-width:500px;margin:0 auto 2.5rem;font-size:1.1rem;color:var(--dim);line-height:1.7;">
+      The grid is expanding. Your college needs a signal. Be the one who carries the frequency of Techfest IIT Bombay to the world.
+    </p>
+    <div class="reveal" style="display:flex;gap:1rem;flex-wrap:wrap;justify-content:center;">
+      <a href="#" class="btn-primary" style="font-size:.9rem;padding:1rem 3rem;">⚡ Apply as Campus Ambassador</a>
+      <a href="mailto:ca@techfest.org" class="btn-ghost" style="font-size:.9rem;padding:1rem 3rem;">Contact CA Cell</a>
+    </div>
+    <p style="margin-top:2rem;font-family:'Share Tech Mono',monospace;font-size:.75rem;color:var(--dim);letter-spacing:.16em;">
+      APPLICATIONS OPEN · SEASON 2025–26
+    </p>
+  </div>
+</section>
+
+<!-- ─── FOOTER ─────────────────────────────────────────────────────── -->
+<footer>
+  <div class="footer-brand">
+    <a class="nav-logo" href="#hero">TECH<span>FEST</span> × IITB</a>
+    <p>Asia's Largest Science &amp; Technology Festival</p>
+    <p style="margin-top:.3rem;font-size:.78rem;">IIT Bombay, Powai, Mumbai – 400076</p>
+  </div>
+
+  <div class="footer-links">
+    <a href="#">Home</a>
+    <a href="#about">About</a>
+    <a href="#roles">Roles</a>
+    <a href="#benefits">Benefits</a>
+    <a href="#">Contact</a>
+  </div>
+
+  <div class="social-links">
+    <a href="#" class="social-btn" title="Instagram">ig</a>
+    <a href="#" class="social-btn" title="Twitter/X">𝕏</a>
+    <a href="#" class="social-btn" title="LinkedIn">in</a>
+    <a href="#" class="social-btn" title="YouTube">yt</a>
+    <a href="#" class="social-btn" title="Facebook">fb</a>
+  </div>
+
+  <p class="footer-copy">
+    © 2025 Techfest, IIT Bombay. All rights reserved. &nbsp;|&nbsp; Designed for the Cyborg Network.
+  </p>
+</footer>
+
+<!-- ─── SCRIPTS ───────────────────────────────────────────────────── -->
+<script>
+/* ── PARTICLE CANVAS ─────────────────────────────────────────────── */
+(function () {
+  const canvas = document.getElementById('particle-canvas');
+  const ctx    = canvas.getContext('2d');
+  let W, H, particles = [];
+
+  const COLORS = ['#00f0ff', '#8a2be2', '#ffffff'];
+  const COUNT  = 90;
+
+  function resize() {
+    W = canvas.width  = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+
+  function rand(a, b) { return a + Math.random() * (b - a); }
+
+  function initParticles() {
+    particles = [];
+    for (let i = 0; i < COUNT; i++) {
+      particles.push({
+        x:  rand(0, W), y:  rand(0, H),
+        vx: rand(-.3, .3), vy: rand(-.3, .3),
+        r:  rand(.5, 1.8),
+        color: COLORS[Math.floor(Math.random() * COLORS.length)],
+        alpha: rand(.15, .6)
+      });
+    }
+  }
+
+  function drawLine(a, b, dist) {
+    const op = (1 - dist / 140) * .25;
+    ctx.strokeStyle = `rgba(0,240,255,${op})`;
+    ctx.lineWidth = .5;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+  }
+
+  function loop() {
+    ctx.clearRect(0, 0, W, H);
+    particles.forEach((p, i) => {
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < 0) p.x = W; if (p.x > W) p.x = 0;
+      if (p.y < 0) p.y = H; if (p.y > H) p.y = 0;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = p.color;
+      ctx.globalAlpha = p.alpha;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      for (let j = i + 1; j < particles.length; j++) {
+        const q   = particles[j];
+        const dx  = p.x - q.x, dy = p.y - q.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < 140) drawLine(p, q, dist);
+      }
+    });
+    requestAnimationFrame(loop);
+  }
+
+  window.addEventListener('resize', () => { resize(); initParticles(); });
+  resize(); initParticles(); loop();
+})();
+
+/* ── NAVBAR SCROLL ────────────────────────────────────────────────── */
+const navbar = document.getElementById('navbar');
+window.addEventListener('scroll', () => {
+  navbar.classList.toggle('scrolled', window.scrollY > 60);
+});
+
+/* ── MOBILE MENU ─────────────────────────────────────────────────── */
+function toggleMenu() {
+  document.getElementById('mobileMenu').classList.toggle('open');
+}
+function closeMenu() {
+  document.getElementById('mobileMenu').classList.remove('open');
+}
+
+/* ── SCROLL REVEAL ───────────────────────────────────────────────── */
+const reveals = document.querySelectorAll('.reveal');
+const revealObs = new IntersectionObserver((entries) => {
+  entries.forEach((e, i) => {
+    if (e.isIntersecting) {
+      e.target.style.transitionDelay = (i % 4) * 0.1 + 's';
+      e.target.classList.add('visible');
+      revealObs.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.12 });
+reveals.forEach(el => revealObs.observe(el));
+
+/* ── COUNTER ANIMATION ───────────────────────────────────────────── */
+function animateCount(el, target, duration = 1800) {
+  let start = null;
+  function step(ts) {
+    if (!start) start = ts;
+    const prog = Math.min((ts - start) / duration, 1);
+    const ease = 1 - Math.pow(1 - prog, 3);
+    el.textContent = Math.floor(ease * target).toLocaleString();
+    if (prog < 1) requestAnimationFrame(step);
+    else el.textContent = target.toLocaleString();
+  }
+  requestAnimationFrame(step);
+}
+
+const counters = document.querySelectorAll('.count-up');
+const counterObs = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      animateCount(e.target, +e.target.dataset.target);
+      counterObs.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.5 });
+counters.forEach(el => counterObs.observe(el));
+</script>
+</body>
+</html>
